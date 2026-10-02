@@ -1,3 +1,5 @@
+import re
+
 
 # ==========================================
 # LOCAL COMMAND PARSER
@@ -82,6 +84,35 @@ def extract_open_target(command: str):
 def parse(command):
 
     command = command.lower().strip()
+
+    # --------------------------------------
+    # PLAY MEDIA
+    # --------------------------------------
+    # Examples:
+    # "play samajavaragamana on spotify"
+    # "play python tutorial on youtube"
+
+    media_match = re.match(
+        r"^(?:please\s+)?play\s+(.+?)\s+"
+        r"(?:on|in)\s+(spotify|youtube)$",
+        command
+    )
+
+    if media_match:
+        query = media_match.group(1).strip()
+        platform = media_match.group(2).strip()
+
+        query = re.sub(
+            r"\s+(?:song|track|video)$",
+            "",
+            query
+        ).strip()
+
+        return {
+            "action": "play_media",
+            "platform": platform,
+            "query": query
+        }
 
     # --------------------------------------
     # OPEN WEBSITE / APPLICATION

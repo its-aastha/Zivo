@@ -1,3 +1,5 @@
+import re
+
 
 from agent.brain import understand, generate_code, answer_web_search
 from agent.local_router import local_route
@@ -5,6 +7,7 @@ from agent.local_router import local_route
 from tools.app_tools import open_application
 from tools.file_tools import create_file, create_folder
 from tools.browser_tools import open_website
+from tools.media_tools import play_media
 
 from tools.code_tools import (
     run_python_code,
@@ -88,6 +91,57 @@ def handle_command(command: str):
 
     if not command:
         return "Please give me a command."
+
+
+
+    # ==========================================
+    # DIRECT MEDIA COMMAND
+    # ==========================================
+    # Handles media commands before the local router
+    # or Gemini. This guarantees Spotify/YouTube
+    # commands work even if the router is outdated.
+
+    media_command = re.match(
+        r"^(?:buddy[\s,]+)?(?:please\s+)?play\s+(.+?)\s+"
+        r"(?:on|in)\s+(spotify|youtube)$",
+        command.lower().strip()
+    )
+
+    if media_command:
+
+        query = media_command.group(1).strip()
+        platform = media_command.group(2).strip()
+
+        query = re.sub(
+            r"\s+(?:song|track|video)$",
+            "",
+            query
+        ).strip()
+
+        print(
+            "DIRECT MEDIA COMMAND:",
+            platform,
+            query
+        )
+
+        try:
+
+            return play_media(
+                platform,
+                query
+            )
+
+        except Exception as e:
+
+            print(
+                "DIRECT MEDIA ERROR:",
+                e
+            )
+
+            return (
+                f"Could not play {query} "
+                f"on {platform}: {e}"
+            )
 
 
     # ==========================================
@@ -187,6 +241,53 @@ def handle_command(command: str):
             f"{message}"
         )
 
+
+
+
+    # ==========================================
+    # PLAY MEDIA
+    # ==========================================
+
+    if action == "play_media":
+
+        platform = result.get("platform")
+        query = result.get("query")
+
+        if not platform:
+            return "I don't know which platform you want to use."
+
+        if not query:
+            return "I don't know what you want me to play."
+
+        print(
+            f"EXECUTING: play_media({platform}, {query})"
+        )
+
+        try:
+
+            tool_result = play_media(
+                platform,
+                query
+            )
+
+            print(
+                "MEDIA TOOL RESULT:",
+                tool_result
+            )
+
+            return tool_result
+
+        except Exception as e:
+
+            print(
+                "MEDIA ERROR:",
+                e
+            )
+
+            return (
+                f"Could not play {query} "
+                f"on {platform}: {e}"
+            )
 
 
     # ==========================================

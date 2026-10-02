@@ -513,7 +513,7 @@ Instructions:
             model="gemini-2.5-flash",
             contents=prompt,
             config=types.GenerateContentConfig(
-                tools=[
+                tools=[ # type: ignore
                     types.Tool(
                         google_search=types.GoogleSearch()
                     )
