@@ -1,138 +1,251 @@
 # Zivo
 
-Zivo is a small Windows-focused CLI assistant that uses Gemini to understand simple natural-language requests and turn them into actions.
+Zivo is a Windows voice and text assistant with a warm, playful web interface. It understands natural-language commands with Gemini and routes them to local tools for applications, websites, files, folders, media, live web answers, and code generation.
 
-It currently supports:
+<p align="center">
+  <img src="assets/New-UI.png" alt="Zivo assistant interface" width="900">
+</p>
 
-- Opening applications such as Chrome, Calculator, Notepad, Paint, Command Prompt, and File Explorer
-- Creating files in Desktop, Documents, or Downloads
-- Creating folders in Desktop, Documents, or Downloads
+## Features
+
+- Voice commands in browsers that support the Web Speech API
+- Text commands through the on-screen command bar
+- Spoken responses through browser text-to-speech
+- Opening desktop applications
+- Opening websites in the default browser
+- Playing songs or videos in Spotify and YouTube
+- Creating files and folders on Desktop, Documents, or Downloads
+- Generating, executing, opening, and downloading code
+- Live web search with Gemini Google Search grounding
+- Local command routing for fast handling of common requests
+
+## Supported Commands
+
+### Applications
+
+```text
+open chrome
+open calculator
+launch notepad
+open excel
+open paint
+open command prompt
+open file explorer
+```
+
+### Websites
+
+```text
+open youtube
+open spotify
+open github
+go to instagram
+open google maps
+open chatgpt
+```
+
+### Media
+
+```text
+play samajavaragamana on spotify
+play Python tutorial on youtube
+```
+
+### Files and folders
+
+```text
+create a.txt on desktop
+create a file named notes.txt in documents
+create Aastha excel file on desktop
+create a folder named Projects on desktop
+create notes folder in downloads
+```
+
+Supported file locations include `desktop`, `documents`, and `downloads`. Zivo can also recognize file types such as text, Excel, Word, PDF, Python, Java, JavaScript, HTML, CSS, C, C++, JSON, CSV, XML, and executable files.
+
+### Code generation
+
+```text
+write a Python program for factorial
+create Java code for palindrome
+write C++ code to reverse a string
+generate javascript code for a todo list
+```
+
+Generated Python code is executed automatically and the output is returned in the interface. Zivo also provides actions to open or download generated code files.
+
+### Live information
+
+```text
+what is the latest iPhone price in India
+what is the current weather in Mumbai
+find a current exchange rate
+```
+
+## Tech Stack
+
+- React 19
+- TypeScript
+- Vite
+- Web Speech API
+- FastAPI
+- Python
+- Gemini 2.5 Flash
+- Gemini Google Search grounding
+- Windows shell and browser tools
 
 ## Requirements
 
 - Windows
-- Python 3.10+
+- Python 3.10 or newer
+- Node.js and npm
 - A Gemini API key
+- Google Chrome or another browser with Web Speech API support for voice commands
 
 ## Setup
 
-1. Open a terminal in the repository root.
-2. Create and activate a virtual environment if you want one.
-3. Install dependencies:
+### 1. Clone the project
 
-```bash
+```powershell
+git clone https://github.com/its-aastha/Zivo.git
+cd Zivo
+```
+
+### 2. Create a Python environment
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+### 3. Install backend dependencies
+
+From the repository root:
+
+```powershell
 pip install -r backend/requirements.txt
 ```
 
-4. Add your Gemini API key to an environment file named `.env` inside `backend/`:
+### 4. Configure Gemini
+
+Create a `.env` file in the repository root:
 
 ```env
 GEMINI_API_KEY=your_api_key_here
 ```
 
-## Run
+The backend loads this root `.env` file through `backend/agent/brain.py`.
 
-Start the CLI from the `Backend` folder:
+### 5. Install frontend dependencies
 
-```bash
-cd backend
-python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```powershell
+cd frontend
+npm install
 ```
-Start the CLI from the `Frontend` folder:
 
-```bash
+## Run Zivo
+
+Open two terminals.
+
+### Start the backend
+
+From the repository root:
+
+```powershell
+.venv\Scripts\activate
+cd backend
+python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+
+The API will be available at `http://127.0.0.1:8000`.
+
+### Start the frontend
+
+From the repository root:
+
+```powershell
 cd frontend
 npm run dev
 ```
 
-The app will prompt for a command and print the parsed Gemini output before executing the requested action.
+Open the Vite URL printed in the terminal, usually `http://localhost:5173`.
 
-## Examples
+## API
 
-- `Open Chrome`
-- `Launch chrome`
-- `Create app.py on desktop`
-- `Create Project folder in documents`
+The backend exposes:
 
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/` | Confirm that the backend is running |
+| `POST` | `/command` | Send a text or voice command |
+| `GET` | `/code/{file_id}` | Read a generated code file |
+| `GET` | `/code/{file_id}/download` | Download a generated code file |
 
-#### Voice Interaction / How it works 
+Example command request:
 
-- Added browser-based Speech Recognition.
-- Clicking the microphone starts voice listening.
-- The UI displays `Listening...` while ZIVO is listening.
-- Voice waveform animation appears only when the microphone is active.
-- After speech is recognized, the command is automatically sent to the backend.
-- Added processing state with `ZIVO is thinking...`.
+```json
+{
+  "command": "open chrome"
+}
+```
 
-1. `open_application`
-2. `create_file`
-3. `create_folder`
+## How It Works
 
-The command handler then routes that JSON to the matching tool in `backend/tools/`.
+1. The React interface receives a typed or spoken command.
+2. The frontend sends it to the FastAPI `/command` endpoint.
+3. Zivo first checks the local router for common commands.
+4. Gemini handles commands that need AI interpretation.
+5. `command_handler.py` routes the result to the matching tool.
+6. The interface displays the result and optionally speaks a response.
 
-## 📁 Project Structure
+## Voice Interaction
+
+- Click the microphone button to begin listening.
+- Grant microphone access when your browser requests it.
+- Zivo sends recognized speech to the backend automatically.
+- The microphone display shows listening and processing states.
+- Responses are read aloud using browser speech synthesis.
+- Voice recognition works best over `localhost` in Chrome or a supported Chromium browser.
+
+## Project Structure
 
 ```text
-ZIVO/
-│
+Zivo/
 ├── backend/
 │   ├── agent/
-│   │   ├── __init__.py            # Makes agent a Python package
-│   │   ├── brain.py               # Gemini-based command understanding
-│   │   ├── command_handler.py     # Routes commands to tools
-│   │   ├── local_parser.py        # Local command parsing
-│   │   └── prompt.py              # Gemini system prompt
-│   │
+│   │   ├── brain.py              # Gemini command understanding and search
+│   │   ├── command_handler.py    # Routes actions to tools
+│   │   ├── local_parser.py       # Parses local app and website commands
+│   │   └── local_router.py       # Handles common commands locally
 │   ├── tools/
-│   │   ├── __init__.py            # Makes tools a Python package
-│   │   ├── app_finder.py          # Finds installed applications
-│   │   ├── app_tools.py           # Opens Windows applications
-│   │   └── file_tools.py          # Creates files and folders
-│   │
+│   │   ├── app_finder.py         # Finds Windows applications
+│   │   ├── app_tools.py          # Opens desktop applications
+│   │   ├── browser_tools.py      # Opens websites
+│   │   ├── code_tools.py         # Creates, runs, reads, and downloads code
+│   │   ├── file_tools.py         # Creates files and folders
+│   │   └── media_tools.py        # Searches Spotify and YouTube
 │   ├── utils/
-│   │   ├── __init__.py            # Makes utils a Python package
-│   │   ├── fuzzy_match.py         # Fuzzy matching utilities
-│   │   └── gemini_client.py       # Gemini API client
-│   │
-│   ├── .env                       # Environment variables (not committed)
-│   ├── .gitignore                 # Backend Git ignore rules
-│   ├── main.py                    # FastAPI backend entry point
-│   └── requirements.txt           # Python dependencies
-│
+│   ├── main.py                   # FastAPI application
+│   └── requirements.txt          # Python dependencies
 ├── frontend/
-│   ├── public/                    # Public assets
-│   │
-│   ├── src/
-│   │   ├── assets/                # Static assets
-│   │   ├── components/
-│   │   │   └── VoiceButton.jsx    # Voice capture component
-│   │   ├── api.ts                 # Frontend ↔ FastAPI communication
-│   │   ├── App.css                # ZIVO voice UI styling
-│   │   ├── App.tsx                # Main React application shell
-│   │   ├── index.css              # Global CSS styles
-│   │   └── main.tsx               # React DOM rendering entry
-│   │
-│   ├── .gitignore                 # Frontend Git ignore rules
-│   ├── index.html                 # Main HTML template
-│   ├── package.json               # Node dependencies and scripts
-│   ├── package-lock.json          # Locked dependency versions
-│   ├── README.md                  # Frontend documentation
-│   ├── tsconfig.app.json          # TypeScript app configuration
-│   ├── tsconfig.json              # TypeScript configuration
-│   ├── tsconfig.node.json         # Node/Vite TypeScript configuration
-│   └── vite.config.ts             # Vite build configuration
-│
-├── .gitignore                     # Root Git ignore rules
-└── README.md                      # Main ZIVO documentation
+│   ├── public/
+│   └── src/
+│       ├── App.tsx               # Main Zivo interface
+│       ├── App.css               # Interface styling
+│       ├── api.ts                # Backend API connection
+│       └── components/
+│           └── VoiceButton.jsx
+├── assets/
+│   ├── New-UI.png                # Current interface preview
+│   └── UI.png                    # Previous interface preview
+├── .env                          # Local Gemini API key
+└── README.md
 ```
-## 📸 Dashboard
-
-<p align="center">
-  <img src="assets/New-UI.png" alt="ZIVO Dashboard" width="900">
-</p>
 
 ## Notes
 
-- File and folder creation currently targets Desktop, Documents, and Downloads, including common OneDrive locations.
-- Application launching is Windows-specific because it relies on Windows shell commands and shortcuts.
-- If Gemini returns invalid JSON, the current CLI will fail while parsing the response.
+- Application launching is Windows-specific.
+- File and folder creation targets Desktop, Documents, and Downloads, with OneDrive-aware locations where available.
+- Generated code files are stored temporarily in the system temporary directory.
+- Keep your Gemini API key private. Never commit the `.env` file.
+- Voice recognition availability depends on browser support and microphone permission.
